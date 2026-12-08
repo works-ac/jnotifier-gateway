@@ -1,0 +1,42 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+  host: 0.0.0.0
+
+spring:
+  application:
+    name: jnotifier-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 5000
+            response-timeout: 10s
+          routes:
+            - id: captcha-service
+              uri: ${CAPTCHA_SERVICE_URL:https://captcha.codingworks.in}
+              order: 0
+              predicates:
+                - Path=/api/v1/captcha/**
+              filters:
+                - RemoveRequestHeader=Cookie
+            - id: backend-service
+              uri: ${BACKEND_SERVICE_URL:http://localhost:7789}
+              order: 1
+              predicates:
+                - Path=/api/v1/**
+
+jnotifier:
+  gateway:
+    cors:
+      allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:4242,http://localhost:4243,https://admin.jnotifier.devapps.codingworks.in,https://jnotifier.devapps.codingworks.in,https://admin.jnotifier.codingworks.in,https://jobnotifier.codingworks.in,https://www.thejobnotifier.in,https://thejobnotifier.in}
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:true}
+      requests-per-second: ${RATE_LIMIT_RPS:20}
+
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: DEBUG
+  file:
+    name: logs/api-gateway.log
