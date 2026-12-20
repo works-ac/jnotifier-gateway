@@ -33,3 +33,7 @@ build/
 .vscode/
 logs/
 .idea/
+
+### Deployment scripts ###
+credentials.json
+secrets.json

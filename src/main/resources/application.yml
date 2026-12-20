@@ -14,7 +14,7 @@ spring:
             response-timeout: 10s
           routes:
             - id: captcha-service
-              uri: ${CAPTCHA_SERVICE_URL:https://captcha.codingworks.in}
+              uri: ${CAPTCHA_SERVICE_URL:http://localhost:11906}
               order: 0
               predicates:
                 - Path=/api/v1/captcha/**
