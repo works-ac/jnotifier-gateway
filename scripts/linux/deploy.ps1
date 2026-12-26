@@ -53,19 +53,24 @@ if (Test-Path -Path $credentialPath) {
     }
 
     Write-ClackStep -Message "Preparing the image..."
+    $commitHash = (git rev-parse --short HEAD).Trim()
+    CheckCmdStatus -Msg "Failed to get latest git commit hash, exiting..."
+    $baseImgName = if ($credentials.ImgName -match "^(.*):[^/]+$") { $Matches[1] } else { $credentials.ImgName }
+    $taggedImgName = "${baseImgName}:${commitHash}"
+
     if ($credentials.BuildArgs) {
-        Invoke-Expression "docker build $($credentials.BuildArgs) -t $($credentials.ImgName) ."
+        Invoke-Expression "docker build $($credentials.BuildArgs) -t $taggedImgName ."
     }
     else {
-        docker build -t $($credentials.ImgName) .
+        docker build -t $taggedImgName .
     }
     CheckCmdStatus -Msg "Build failed, exiting..."
 
-    Write-ClackStep -Message "Pushing the image, please wait..."
-    docker push $($credentials.ImgName)
+    Write-ClackStep -Message "Pushing the image ($taggedImgName), please wait..."
+    docker push $taggedImgName
     CheckCmdStatus -Msg "Build upload failed, exiting..."
 
-    Invoke-CaproverDeployInteractive -ImageName "$($credentials.ImgName)"
+    Invoke-CaproverDeployInteractive -ImageName "$taggedImgName"
 }
 else {
     if ($branch -ne "") {
@@ -89,22 +94,28 @@ else {
     $buildArgs = $buildArgsList -join " "
 
     Write-ClackStep -Message "Building docker image, please wait..."
+    $commitHash = (git rev-parse --short HEAD).Trim()
+    CheckCmdStatus -Msg "Failed to get latest git commit hash, exiting..."
+    $rawImgName = "$dockerUsername/$imgName"
+    $baseImgName = if ($rawImgName -match "^(.*):[^/]+$") { $Matches[1] } else { $rawImgName }
+    $taggedImgName = "${baseImgName}:${commitHash}"
+
     if ($buildArgs) {
-        Invoke-Expression "docker build $buildArgs -t `"$dockerUsername/$imgName`" ."
+        Invoke-Expression "docker build $buildArgs -t `"$taggedImgName`" ."
     }
     else {
-        docker build -t "$dockerUsername/$imgName" .
+        docker build -t "$taggedImgName" .
     }
     CheckCmdStatus -Msg "Build failed, exiting..."
 
-    Write-ClackStep -Message "Pushing the docker image, please wait..."
-    docker push "$dockerUsername/$imgName"
+    Write-ClackStep -Message "Pushing the docker image ($taggedImgName), please wait..."
+    docker push "$taggedImgName"
     CheckCmdStatus -Msg "Build upload, exiting..."
 
-    Invoke-CaproverDeployInteractive -ImageName "$dockerUsername/$imgName"
+    Invoke-CaproverDeployInteractive -ImageName "$taggedImgName"
 
     $fileContents = @{
-        ImgName   = "$dockerUsername/$imgName"
+        ImgName   = $baseImgName
         BuildArgs = $buildArgs
     }
     $data = $fileContents | ConvertTo-Json -Depth 10
